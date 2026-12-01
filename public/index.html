@@ -16,7 +16,7 @@
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}
 body{font-family:'Poppins',sans-serif;background:var(--bg);background-image:radial-gradient(circle at 12% 18%,rgba(97,97,255,.10),transparent 38%),radial-gradient(circle at 88% 85%,rgba(0,202,114,.10),transparent 40%);background-attachment:fixed;color:var(--text);min-height:100vh;overflow-x:hidden}
-.logo{position:fixed;top:18px;left:28px;font-weight:800;font-size:1.7rem;letter-spacing:-1px;z-index:10;display:flex;align-items:center;gap:6px}
+.logo{position:fixed;top:18px;left:50%;transform:translateX(-50%);font-weight:800;font-size:1.7rem;letter-spacing:-1px;z-index:10;display:flex;align-items:center;gap:6px}
 .logo small{font-size:.6em;font-weight:600;color:var(--muted)}
 .logo img{height:46px}
 .logo .dots{display:inline-flex;gap:3px}.logo .dots i{display:block;width:8px;height:22px;border-radius:5px;transform:skewX(-20deg)}
@@ -46,7 +46,7 @@ h1 .light{color:var(--violet)}h1 .plus{color:var(--green)}
 .result{display:flex;gap:40px;align-items:center;justify-content:center;flex-wrap:wrap;max-width:1000px}
 .result img.main{max-height:70vh;max-width:min(90vw,460px);border-radius:20px;box-shadow:0 20px 50px rgba(24,27,52,.18)}
 .qrbox{background:#fff;color:#181b34;border:1px solid #e6e9ef;box-shadow:0 8px 30px rgba(24,27,52,.08);border-radius:18px;padding:18px;text-align:center}
-.qrbox img{width:200px;height:200px;display:block;margin:10px auto}
+.qrbox img{width:200px;height:200px;display:block;margin:0 auto}
 .qrbox p{font-weight:600;max-width:220px}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.85);z-index:100;display:none;align-items:center;justify-content:center;padding:20px}
 .modal.open{display:flex}
@@ -62,7 +62,7 @@ h1 .light{color:var(--violet)}h1 .plus{color:var(--green)}
 @keyframes r{to{transform:rotate(360deg)}}
 #toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(100px);background:var(--red);color:#fff;padding:12px 24px;border-radius:12px;transition:.3s;z-index:300;font-weight:600}
 #toast.show{transform:translateX(-50%) translateY(0)}
-@media(max-width:800px){.agents{grid-template-columns:repeat(2,1fr)}.logo{left:14px;font-size:1.3rem}.screen{padding-top:70px}}
+@media(max-width:800px){.agents{grid-template-columns:repeat(2,1fr)}.logo{font-size:1.3rem}.screen{padding-top:70px}}
 </style>
 </head>
 <body oncontextmenu="return false;">
@@ -108,13 +108,11 @@ h1 .light{color:var(--violet)}h1 .plus{color:var(--green)}
   <h1 style="font-size:clamp(1.6rem,4vw,2.6rem);margin-bottom:24px"><span class="light">Tu nuevo</span> equipo</h1>
   <div class="result">
     <img class="main" id="resultImage" alt="Resultado">
-    <div>
-      <div class="qrbox"><p>Escanea para ver, descargar y compartir tu foto</p><img id="qrImg" alt="QR"></div>
-      <div class="row" style="margin-top:20px;flex-direction:column;align-items:stretch">
-        <button class="btn" id="downloadBtn">Descargar</button>
-        <button class="btn ghost" id="newBtn">Crear otro</button>
-      </div>
-    </div>
+    <div class="qrbox"><img id="qrImg" alt="QR"></div>
+  </div>
+  <div class="row" style="margin-top:24px">
+    <button class="btn" id="downloadBtn">Descargar</button>
+    <button class="btn ghost" id="newBtn">Crear otro</button>
   </div>
 </section>
 

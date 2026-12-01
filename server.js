@@ -84,7 +84,8 @@ async function cleanOldFiles() {
 // Normaliza la imagen generada a 3:4
 async function processImage(base64Image) {
   const buf = await sharp(Buffer.from(base64Image, 'base64'))
-    .resize(1536, 2048, { fit: 'cover', position: 'center' })
+    // 'inside': nunca recorta (antes 'cover' cortaba caras si el modelo devolvía otra proporción)
+    .resize(1536, 2048, { fit: 'inside', withoutEnlargement: false })
     .png()
     .toBuffer();
   return buf.toString('base64');
@@ -171,7 +172,7 @@ SET (mundo híbrido de monday.com, limpio como estudio):
 - Fondo continuo de estudio sin costuras, plano y liso, igual al de la IMAGEN 3 (${backdrop.name}). Sin paredes, sin techo, sin lámparas, sin oficina, sin decoración, sin formas gráficas.
 - Atrezzo mínimo y simple solo si la escena lo pide: un taburete negro, una silla sencilla, una caja de madera o una pila de libros.
 - Iluminación de estudio uniforme, brillante y limpia, con sombras suaves y controladas; plana y fresca, nada dramática ni melancólica. Colores naturales, con el agente aportando el color vibrante.
-- Encuadre de 3/4, personajes centrados con algo de aire alrededor. Grano fotográfico muy fino y sutil.
+- Encuadre de 3/4 en formato VERTICAL 3:4, personajes centrados y COMPLETOS dentro del cuadro (cabezas, caras y brazos nunca cortados por los bordes), con aire alrededor. Grano fotográfico muy fino y sutil.
 
 SIN TEXTO, SIN LETRAS, SIN LOGOS, SIN PALABRAS en ninguna parte de la imagen.
 
@@ -189,7 +190,11 @@ Antes de terminar, verifica: ¿el rostro de la persona es idéntico al de la IMA
     // Configurar el modelo
     const model = genAI.getGenerativeModel({
       model: "gemini-2.5-flash-image",
-      generationConfig: { temperature: 0.4 }
+      generationConfig: {
+        temperature: 0.4,
+        responseModalities: ['IMAGE'],
+        imageConfig: { aspectRatio: '3:4' }
+      }
     });
 
     // Preparar el contenido para la API: cada imagen va precedida de su etiqueta
@@ -299,7 +304,7 @@ header span{color:#00ca72}.card{margin:18px;background:#fff;border-radius:16px;p
 img{width:100%;border-radius:10px;display:block}
 a.btn{display:flex;align-items:center;justify-content:center;gap:8px;background:#6161ff;color:#fff;text-decoration:none;padding:14px;border-radius:10px;font-weight:600;margin-top:14px}</style></head>
 <link rel="icon" type="image/png" href="/img/monday-icon.png">
-<body><header><img src="/img/monday-logo-dark.png" alt="monday.com" style="height:34px;width:auto;display:block"></header>
+<body><header><img src="/img/monday-logo-dark.png" alt="monday.com" style="height:34px;width:auto;display:block;margin:0 auto"></header>
 <div class="card"><img src="/downloads/${f}" alt="Tu retrato">
 <a class="btn" href="/download/${f}" download>⬇ Descargar imagen</a></div></body></html>`);
 });
