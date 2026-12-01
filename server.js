@@ -144,40 +144,38 @@ app.post('/api/generate', upload.single('image'), async (req, res) => {
     const agentPath = path.join(__dirname, 'public', 'agents', `agent-${agentId}.jpg`);
     const scene = SCENES[Math.floor(Math.random() * SCENES.length)];
     const backdrop = BACKDROPS[Math.floor(Math.random() * BACKDROPS.length)];
-    const prompt = `Genera UNA sola fotografía nueva, vertical 3:4, al estilo de la campaña "Usuarios y agentes" de monday.com: ${scene}. Son compañeros de equipo (human + agent).
+    const prompt = `Genera UNA sola ilustración 3D animada nueva, vertical 3:4, al estilo de la campaña "Usuarios y agentes" de monday.com y de las películas de animación 3D (tipo Pixar): ${scene}. Son compañeros de equipo (human + agent).
 
-REGLA N.º 1 — IDENTIDAD EXACTA (prioridad sobre todo lo demás):
-- La persona de la IMAGEN 1 debe aparecer con SU MISMO ROSTRO, idéntico, como si se hubiera tomado otra foto de ella en el mismo instante. No es "alguien parecido": es exactamente esa persona.
-- Copia fielmente de la IMAGEN 1: forma del cráneo y la cara, mandíbula y mentón, ojos (forma, tamaño, separación, color, párpados), cejas, nariz, boca y labios, orejas, tono y textura de piel, lunares, marcas, arrugas, edad aparente, línea del cabello, peinado y color de cabello, barba o bigote (forma, densidad y largo exactos), lentes si los tiene, y complexión corporal (peso y estatura).
-- NO embellezcas, NO rejuvenezcas, NO adelgaces, NO cambies la etnia, NO simetrices ni "perfecciones" la cara, NO cambies la forma de la barba ni del peinado.
-- El rostro debe verse de frente o en 3/4 hacia la cámara, con un ángulo de cabeza parecido al de la IMAGEN 1, bien iluminado y nítido. Evita perfiles, cabeza agachada, cabello o manos tapando la cara.
-- Expresión: sonrisa natural y sutil (boca cerrada o ligeramente abierta). Evita carcajadas o gestos exagerados que deformen sus rasgos.
-- Encuadre de 3/4 (de las rodillas o muslos hacia arriba) para que el rostro de la persona sea grande y detallado en la imagen.
+ESTILO — CARICATURA 3D ANIMADA, NO REALISTA:
+- TODO en la imagen debe verse como el mismo universo de animación 3D: tanto la persona como el agente son personajes de caricatura 3D con el MISMO estilo visual que el agente de la IMAGEN 2 (formas suaves y redondeadas, proporciones ligeramente exageradas, cabeza un poco más grande, ojos grandes y expresivos, materiales mate tipo arcilla/vinilo, colores saturados y vibrantes, iluminación suave de estudio).
+- La persona NO debe verse como fotografía: nada de piel con poros, nada de realismo fotográfico, nada de grano. Piel lisa y suave de personaje animado, cabello con volumen modelado en 3D, ropa con pliegues simples de animación.
+- La persona y el agente deben parecer dibujados por el mismo estudio de animación, con la misma calidad de render, la misma luz y las mismas sombras suaves de contacto en el piso.
 
-PERSONA — FOTOGRAFÍA REAL, no ilustración ni render:
-- Fotorrealismo de cámara profesional: textura natural de la piel con poros y pequeñas imperfecciones, cabello con mechones individuales, brillo natural en los ojos, ropa con pliegues y textura de tela reales.
-- NO piel plástica ni suavizada, NO filtro de belleza, NO estilo caricatura, 3D o pintura en la persona. Proporciones anatómicas correctas en manos y dedos.
-- Pose natural y relajada con el cuerpo ligeramente en ángulo, pero la cara hacia la cámara.
-- POSICIÓN: la persona y el agente están UNO AL LADO DEL OTRO, separados, cada uno en su espacio. NO se abrazan, NO se rodean con los brazos, NO se apoyan uno encima del otro. Solo se tocan si la escena lo pide (chocar puños o manos).
-- ROPA EXACTA: la persona lleva EXACTAMENTE la misma ropa que en la IMAGEN 1: misma prenda, mismo color, mismo corte, cuello, mangas, estampados, logotipos de la prenda y accesorios (reloj, collares, aretes, gorra). NO cambies, NO agregues chamarras, sacos ni capas, NO "mejores" el outfit. Para las partes que no se ven en la foto (pantalón, zapatos), usa algo sencillo y neutro que combine (jeans oscuros y tenis).
+REGLA N.º 1 — QUE SE PAREZCA A LA PERSONA (prioridad sobre todo lo demás):
+- El personaje de la persona es la versión caricatura 3D de la persona de la IMAGEN 1 y debe ser RECONOCIBLE al instante como ella.
+- Conserva sus rasgos distintivos: forma de la cara y de la mandíbula, tono de piel, color y forma de los ojos, cejas, nariz, boca, peinado y color de cabello, barba o bigote (forma, densidad y largo), lentes si los tiene, edad aparente y complexión corporal.
+- NO cambies el tono de piel, el peinado, la barba ni la complexión. NO la conviertas en otra persona genérica.
+- El rostro se ve de frente o en 3/4 hacia la cámara, bien iluminado y nítido, con una sonrisa natural y amable. Encuadre de 3/4 (de las rodillas o muslos hacia arriba) para que la cara se vea grande y con detalle.
 
-AGENTE: es un personaje 3D estilizado de la marca (formas suaves y exageradas, materiales mate tipo arcilla, colores saturados). Mantén su diseño, rostro, peinado, accesorios (audífonos, lentes), ropa, colores y estilo exactamente como en la referencia; NO lo conviertas en humano ni cambies su estilo. Es de cuerpo completo y aproximadamente de la misma estatura que una persona adulta. Actúa como colaborador activo y expresivo (mira, señala, gesticula, celebra), siempre de pie o sentado A UN LADO de la persona, sin abrazarla ni tocarla salvo que la escena lo pida; no es un muñeco ni un adorno.
+ROPA EXACTA: el personaje de la persona lleva la MISMA ropa que en la IMAGEN 1: misma prenda, mismo color, mismo corte, cuello, mangas, estampados y accesorios (reloj, collares, aretes, gorra), solo estilizada en 3D. NO cambies la ropa, NO agregues chamarras, sacos ni capas. Para lo que no se ve en la foto (pantalón, zapatos) usa algo sencillo y neutro que combine (jeans oscuros y tenis).
 
-CONTRASTE CLAVE de la marca: la persona es 100% fotografía real y el agente es 100% personaje 3D estilizado; conviven en la misma foto, con la misma luz y sombras de contacto en el piso, como si el agente estuviera físicamente ahí.
+POSICIÓN: la persona y el agente están UNO AL LADO DEL OTRO, cada uno en su espacio. NO se abrazan, NO se rodean con los brazos, NO se apoyan uno encima del otro. Solo se tocan si la escena lo pide (chocar puños o manos).
 
-OBJETOS: solo si la escena menciona una laptop, celular o tazas, que sean genéricos y sin logotipo. Si la escena no los menciona, no agregues objetos en las manos. Manos y gestos naturales.
+AGENTE: mantén su diseño, rostro, peinado, accesorios (audífonos, lentes), ropa, colores y estilo exactamente como en la IMAGEN 2; NO cambies su diseño. Es de cuerpo completo y aproximadamente de la misma estatura que la persona. Actúa como colaborador activo y expresivo (mira, señala, gesticula, celebra), nunca como un muñeco ni un adorno.
 
-ESPÍRITU DE MARCA (valores de monday.com): la persona es la PROTAGONISTA y el logro es suyo; el agente está a su servicio, ayudándola a tener éxito, nunca le roba el protagonismo (la persona ligeramente más al frente o más centrada). Transmite confianza, cercanía y complicidad genuina entre ambos, y la energía de dos "constructores" creando algo juntos.
+OBJETOS: solo si la escena menciona una laptop, celular o tazas, que sean genéricos y sin logotipo. Si la escena no los menciona, no agregues objetos en las manos. Manos con 5 dedos y gestos naturales.
 
-SET (mundo híbrido de monday.com, limpio como estudio):
+ESPÍRITU DE MARCA (valores de monday.com): la persona es la PROTAGONISTA y el logro es suyo; el agente está a su servicio, ayudándola a tener éxito, sin robarle el protagonismo (la persona ligeramente más al frente o más centrada). Transmite confianza, cercanía y complicidad entre ambos, y la energía de dos "constructores" creando algo juntos.
+
+SET (limpio como estudio):
 - Fondo continuo de estudio sin costuras, plano y liso, igual al de la IMAGEN 3 (${backdrop.name}). Sin paredes, sin techo, sin lámparas, sin oficina, sin decoración, sin formas gráficas.
 - Atrezzo mínimo y simple solo si la escena lo pide: un taburete negro, una silla sencilla, una caja de madera o una pila de libros.
-- Iluminación de estudio uniforme, brillante y limpia, con sombras suaves y controladas; plana y fresca, nada dramática ni melancólica. Colores naturales, con el agente aportando el color vibrante.
-- Encuadre de 3/4 en formato VERTICAL 3:4, personajes centrados y COMPLETOS dentro del cuadro (cabezas, caras y brazos nunca cortados por los bordes), con aire alrededor. Grano fotográfico muy fino y sutil.
+- Iluminación de estudio uniforme, brillante y limpia, con sombras suaves; alegre y fresca. Colores vibrantes.
+- Formato VERTICAL 3:4, personajes centrados y COMPLETOS dentro del cuadro (cabezas, caras y brazos nunca cortados por los bordes), con aire alrededor.
 
 SIN TEXTO, SIN LETRAS, SIN LOGOS, SIN PALABRAS en ninguna parte de la imagen.
 
-Antes de terminar, verifica: ¿el rostro de la persona es idéntico al de la IMAGEN 1? Si no, corrígelo.`;
+Antes de terminar, verifica: ¿el personaje de la persona se parece claramente a la persona de la IMAGEN 1 y tiene el mismo estilo de caricatura 3D que el agente? Si no, corrígelo.`;
 
     if (!req.file) {
       return res.status(400).json({ error: 'La imagen es requerida' });
@@ -200,14 +198,14 @@ Antes de terminar, verifica: ¿el rostro de la persona es idéntico al de la IMA
 
     // Preparar el contenido para la API: cada imagen va precedida de su etiqueta
     const parts = [
-      { text: 'IMAGEN 1 — FOTO DE LA PERSONA REAL. Su rostro e identidad deben conservarse EXACTAMENTE:' },
+      { text: 'IMAGEN 1 — FOTO DE LA PERSONA REAL. Su personaje de caricatura 3D debe parecerse claramente a ella (rostro, piel, cabello, barba, ropa):' },
       { inlineData: { mimeType: req.file.mimetype, data: base64Image } },
-      { text: 'IMAGEN 2 — EL AGENTE (personaje 3D de monday.com), mantener su diseño tal cual:' },
+      { text: 'IMAGEN 2 — EL AGENTE (personaje 3D de monday.com). Mantén su diseño y usa ESTE MISMO ESTILO de animación 3D para la persona:' },
       { inlineData: { mimeType: 'image/jpeg', data: fs.readFileSync(agentPath).toString('base64') } },
       { text: `IMAGEN 3 — FONDO DE ESTUDIO (${backdrop.name}) a usar como set:` },
       { inlineData: { mimeType: 'image/jpeg', data: fs.readFileSync(backdrop.file).toString('base64') } },
       { text: prompt },
-      { text: 'IMAGEN 1 otra vez, como referencia final del rostro que debes respetar:' },
+      { text: 'IMAGEN 1 otra vez, como referencia final del parecido y la ropa que debes respetar:' },
       { inlineData: { mimeType: req.file.mimetype, data: base64Image } }
     ];
 
