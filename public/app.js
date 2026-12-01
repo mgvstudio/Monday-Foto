@@ -28,7 +28,7 @@ const grid = $('agents');
 for (let i = 1; i <= TOTAL_AGENTS; i++) {
     const d = document.createElement('div');
     d.className = 'agent';
-    d.innerHTML = `<img src="agents/thumb-${i}.jpg" alt="Agente ${i}">`;
+    d.innerHTML = `<img src="agents/thumb-${i}.png" alt="Agente ${i}">`;
     d.addEventListener('click', () => {
         document.querySelectorAll('.agent').forEach(a => a.classList.remove('selected'));
         d.classList.add('selected');
@@ -47,6 +47,9 @@ function checkFormValid() {
 function setPreview(src) {
     $('imagePreview').src = src;
     $('previewContainer').style.display = src ? 'inline-block' : 'none';
+    $('generateBtn').hidden = !src;
+    $('cameraBtn').textContent = src ? 'Tomar otra' : 'Tomar foto';
+    $('cameraBtn').className = src ? 'btn ghost' : 'btn';
     checkFormValid();
 }
 $('removeBtn').addEventListener('click', () => { setPreview(''); $('fileInput').value = ''; });
@@ -87,7 +90,7 @@ $('captureBtn').addEventListener('click', () => {
     let count = 3;
     const el = $('countdown');
     $('captureBtn').disabled = true;
-    el.style.display = 'block';
+    el.style.display = 'flex';
     el.textContent = count;
     const timer = setInterval(() => {
         count--;
