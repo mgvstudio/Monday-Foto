@@ -68,9 +68,19 @@ $('cameraBtn').addEventListener('click', async () => {
         return;
     }
     try {
-        cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' } });
-        $('cameraVideo').srcObject = cameraStream;
+        // Resolución decente y cámara frontal; el navegador ajusta a la orientación del dispositivo
+        cameraStream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: 'user', width: { ideal: 1280 }, height: { ideal: 960 } },
+            audio: false
+        });
+        const v = $('cameraVideo');
+        v.srcObject = cameraStream;
+        v.setAttribute('playsinline', '');
+        v.muted = true;
         $('cameraModal').classList.add('open');
+        v.onloadedmetadata = fitCamera;
+        try { await v.play(); } catch (e) { /* autoplay ya lo inicia */ }
+        fitCamera();
     } catch (err) {
         let msg = 'No se pudo acceder a la cámara.';
         if (err.name === 'NotFoundError') msg = 'No se detectó ninguna cámara.';
@@ -79,6 +89,21 @@ $('cameraBtn').addEventListener('click', async () => {
         showToast(msg);
     }
 });
+
+// Ajusta el recuadro a la proporción REAL de la cámara (vertical en celular) para no recortar la cara
+function fitCamera() {
+    const v = $('cameraVideo');
+    const cam = document.querySelector('#cameraModal .cam');
+    if (!v.videoWidth || !v.videoHeight || !cam) return;
+    const ratio = v.videoWidth / v.videoHeight;
+    const maxW = Math.min(window.innerWidth - 56, 820);
+    const maxH = window.innerHeight * 0.6;
+    const w = Math.max(160, Math.min(maxW, maxH * ratio));
+    cam.style.width = w + 'px';
+    v.style.aspectRatio = v.videoWidth + ' / ' + v.videoHeight;
+}
+window.addEventListener('resize', fitCamera);
+window.addEventListener('orientationchange', () => setTimeout(fitCamera, 300));
 
 function closeCamera() {
     $('cameraModal').classList.remove('open');
