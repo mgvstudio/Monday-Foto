@@ -107,11 +107,18 @@ function getBaseUrl(req) {
 
 // Escenas de colaboración humano + agente
 const SCENES = [
-  'la persona sentada en un taburete alto con una laptop abierta sobre las piernas, girada hacia el agente y gesticulando mientras le explica una idea; el agente de pie a su lado, inclinado hacia ella con una mano apoyada en su hombro',
-  'la persona de pie sosteniendo una laptop bajo el brazo, riendo a mitad de una carcajada junto al agente, que está de pie a su lado con postura relajada y divertida',
-  'la persona sentada en ángulo sobre una caja de madera clara con las piernas extendidas, tecleando en una laptop; el agente agachado a su lado mirando la pantalla con interés, como colaborador activo',
-  'la persona sentada en una silla sencilla con la laptop sobre las rodillas, mirando segura y directo a la cámara; el agente de pie detrás de ella, apoyado en el respaldo, también mirando a la cámara',
-  'la persona sentada sobre una pila de libros grandes, con la laptop abierta sobre las piernas, chocando los cinco con el agente, que está de pie frente a ella celebrando'
+  'la persona y el agente de pie, abrazados de lado como grandes amigos, cada uno con un brazo sobre el hombro del otro, ambos sonriendo a la cámara',
+  'la persona y el agente en un abrazo cálido y alegre, mejillas cerca, el agente abrazándola por los hombros; ella sonríe de frente a la cámara',
+  'la persona tomándose una selfie con el agente: ella sostiene el celular con el brazo extendido hacia la cámara, el agente se asoma junto a su cara haciendo la señal de paz; ambos sonríen',
+  'la persona y el agente chocando los puños frente a la cámara, de pie lado a lado, ella mirando a la cámara con una sonrisa segura',
+  'la persona y el agente espalda con espalda, brazos cruzados, en pose de equipo de película, ella mirando a la cámara con una sonrisa confiada',
+  'la persona y el agente brindando con dos tazas de café, de pie lado a lado; ella mira a la cámara sonriendo y el agente la mira a ella',
+  'la persona sentada en un taburete alto con una laptop sobre las piernas, sonriendo a la cámara; el agente de pie detrás de ella, abrazándola por los hombros y asomándose por encima',
+  'la persona de pie levantando el brazo del agente en señal de victoria como campeones, ambos celebrando y ella sonriendo a la cámara',
+  'la persona y el agente haciendo juntos con las manos la forma de un corazón entre los dos, de pie lado a lado, sonriendo a la cámara',
+  'la persona sentada en una silla sencilla con la laptop en las rodillas mirando segura a la cámara; el agente sentado en el brazo de la silla, apoyando un codo en su hombro con complicidad',
+  'la persona y el agente caminando juntos hacia la cámara con paso seguro, el agente con un brazo sobre su hombro, ella sonriendo de frente',
+  'la persona chocando los cinco en alto con el agente, ambos de pie celebrando un logro, ella con la cara hacia la cámara y una gran sonrisa'
 ];
 
 // Fondos de estudio de la marca (generados en Google Flow), se pasan como referencia del set
@@ -136,32 +143,39 @@ app.post('/api/generate', upload.single('image'), async (req, res) => {
     const agentPath = path.join(__dirname, 'public', 'agents', `agent-${agentId}.jpg`);
     const scene = SCENES[Math.floor(Math.random() * SCENES.length)];
     const backdrop = BACKDROPS[Math.floor(Math.random() * BACKDROPS.length)];
-    const prompt = `Tienes tres imágenes de referencia. La PRIMERA es una foto de una persona real. La SEGUNDA es un personaje 3D estilizado (el "agente" de monday.com). La TERCERA es el fondo de estudio (${backdrop.name}) que debes usar como set: mismo color, textura e iluminación.
-Genera UNA sola fotografía nueva, vertical 3:4, al estilo de la campaña "Usuarios y agentes" de monday.com: ${scene}. Son compañeros de equipo (human + agent).
+    const prompt = `Genera UNA sola fotografía nueva, vertical 3:4, al estilo de la campaña "Usuarios y agentes" de monday.com: ${scene}. Son compañeros de equipo (human + agent).
 
-PERSONA (lo más importante: debe verse como una FOTOGRAFÍA REAL, no como ilustración ni render):
-- Conserva con total fidelidad su identidad: forma del rostro, ojos, nariz, boca, cejas, tono de piel, edad, peinado, vello facial, lentes y complexión. Debe ser reconocible al instante como la misma persona.
+REGLA N.º 1 — IDENTIDAD EXACTA (prioridad sobre todo lo demás):
+- La persona de la IMAGEN 1 debe aparecer con SU MISMO ROSTRO, idéntico, como si se hubiera tomado otra foto de ella en el mismo instante. No es "alguien parecido": es exactamente esa persona.
+- Copia fielmente de la IMAGEN 1: forma del cráneo y la cara, mandíbula y mentón, ojos (forma, tamaño, separación, color, párpados), cejas, nariz, boca y labios, orejas, tono y textura de piel, lunares, marcas, arrugas, edad aparente, línea del cabello, peinado y color de cabello, barba o bigote (forma, densidad y largo exactos), lentes si los tiene, y complexión corporal (peso y estatura).
+- NO embellezcas, NO rejuvenezcas, NO adelgaces, NO cambies la etnia, NO simetrices ni "perfecciones" la cara, NO cambies la forma de la barba ni del peinado.
+- El rostro debe verse de frente o en 3/4 hacia la cámara, con un ángulo de cabeza parecido al de la IMAGEN 1, bien iluminado y nítido. Evita perfiles, cabeza agachada, cabello o manos tapando la cara.
+- Expresión: sonrisa natural y sutil (boca cerrada o ligeramente abierta). Evita carcajadas o gestos exagerados que deformen sus rasgos.
+- Encuadre de 3/4 (de las rodillas o muslos hacia arriba) para que el rostro de la persona sea grande y detallado en la imagen.
+
+PERSONA — FOTOGRAFÍA REAL, no ilustración ni render:
 - Fotorrealismo de cámara profesional: textura natural de la piel con poros y pequeñas imperfecciones, cabello con mechones individuales, brillo natural en los ojos, ropa con pliegues y textura de tela reales.
 - NO piel plástica ni suavizada, NO filtro de belleza, NO estilo caricatura, 3D o pintura en la persona. Proporciones anatómicas correctas en manos y dedos.
-- Expresión segura y auténtica: mirando directo a la cámara con confianza, o a mitad de una risa genuina con el agente. Nunca sorprendida ni rígida.
-- Pose gráfica y ligeramente juguetona (en ángulo, piernas extendidas o cruzadas, cuerpo girado), NO un retrato corporativo rígido.
-- Vestuario casual-cool: jeans, tenis, camiseta o camisa sencilla y una prenda exterior llamativa (chamarra, overshirt o blazer). Si en la foto se ve su ropa y encaja con este estilo, consérvala.
+- Pose natural y relajada con el cuerpo ligeramente en ángulo, pero la cara hacia la cámara.
+- Vestuario: conserva la ropa de la IMAGEN 1 si se ve; si no se ve, usa ropa casual sencilla (camiseta o camisa y una chamarra).
 
 AGENTE: es un personaje 3D estilizado de la marca (formas suaves y exageradas, materiales mate tipo arcilla, colores saturados). Mantén su diseño, rostro, peinado, accesorios (audífonos, lentes), ropa, colores y estilo exactamente como en la referencia; NO lo conviertas en humano ni cambies su estilo. Es de cuerpo completo y aproximadamente de la misma estatura que una persona adulta. Actúa como colaborador activo (mira, señala, se inclina, toca el hombro), no como un muñeco o adorno.
 
 CONTRASTE CLAVE de la marca: la persona es 100% fotografía real y el agente es 100% personaje 3D estilizado; conviven en la misma foto, con la misma luz y sombras de contacto en el piso, como si el agente estuviera físicamente ahí.
 
-LAPTOP: la persona sostiene o usa una laptop plateada genérica (sin logotipo), inclinada hacia ella, como herramienta de trabajo compartida con el agente.
+OBJETOS: solo si la escena menciona una laptop, celular o tazas, que sean genéricos y sin logotipo. Si la escena no los menciona, no agregues objetos en las manos. Los brazos y manos del abrazo o del gesto deben verse naturales y con contacto real entre la persona y el agente.
 
 ESPÍRITU DE MARCA (valores de monday.com): la persona es la PROTAGONISTA y el logro es suyo; el agente está a su servicio, ayudándola a tener éxito, nunca le roba el protagonismo (la persona ligeramente más al frente o más centrada). Transmite confianza, cercanía y complicidad genuina entre ambos, y la energía de dos "constructores" creando algo juntos.
 
 SET (mundo híbrido de monday.com, limpio como estudio):
-- Fondo continuo de estudio sin costuras, plano y liso, igual al de la TERCERA imagen de referencia (${backdrop.name}). Sin paredes, sin techo, sin lámparas, sin oficina, sin decoración, sin formas gráficas.
+- Fondo continuo de estudio sin costuras, plano y liso, igual al de la IMAGEN 3 (${backdrop.name}). Sin paredes, sin techo, sin lámparas, sin oficina, sin decoración, sin formas gráficas.
 - Atrezzo mínimo y simple solo si la escena lo pide: un taburete negro, una silla sencilla, una caja de madera o una pila de libros.
 - Iluminación de estudio uniforme, brillante y limpia, con sombras suaves y controladas; plana y fresca, nada dramática ni melancólica. Colores naturales, con el agente aportando el color vibrante.
-- Encuadre de cuerpo completo o 3/4, personajes centrados con aire alrededor. Grano fotográfico muy fino y sutil.
+- Encuadre de 3/4, personajes centrados con algo de aire alrededor. Grano fotográfico muy fino y sutil.
 
-SIN TEXTO, SIN LETRAS, SIN LOGOS, SIN PALABRAS en ninguna parte de la imagen.`;
+SIN TEXTO, SIN LETRAS, SIN LOGOS, SIN PALABRAS en ninguna parte de la imagen.
+
+Antes de terminar, verifica: ¿el rostro de la persona es idéntico al de la IMAGEN 1? Si no, corrígelo.`;
 
     if (!req.file) {
       return res.status(400).json({ error: 'La imagen es requerida' });
@@ -173,16 +187,22 @@ SIN TEXTO, SIN LETRAS, SIN LOGOS, SIN PALABRAS en ninguna parte de la imagen.`;
     const base64Image = imageData.toString('base64');
 
     // Configurar el modelo
-    const model = genAI.getGenerativeModel({ 
-      model: "gemini-2.5-flash-image"
+    const model = genAI.getGenerativeModel({
+      model: "gemini-2.5-flash-image",
+      generationConfig: { temperature: 0.4 }
     });
 
-    // Preparar el contenido para la API
+    // Preparar el contenido para la API: cada imagen va precedida de su etiqueta
     const parts = [
-      { text: prompt },
+      { text: 'IMAGEN 1 — FOTO DE LA PERSONA REAL. Su rostro e identidad deben conservarse EXACTAMENTE:' },
       { inlineData: { mimeType: req.file.mimetype, data: base64Image } },
+      { text: 'IMAGEN 2 — EL AGENTE (personaje 3D de monday.com), mantener su diseño tal cual:' },
       { inlineData: { mimeType: 'image/jpeg', data: fs.readFileSync(agentPath).toString('base64') } },
-      { inlineData: { mimeType: 'image/jpeg', data: fs.readFileSync(backdrop.file).toString('base64') } }
+      { text: `IMAGEN 3 — FONDO DE ESTUDIO (${backdrop.name}) a usar como set:` },
+      { inlineData: { mimeType: 'image/jpeg', data: fs.readFileSync(backdrop.file).toString('base64') } },
+      { text: prompt },
+      { text: 'IMAGEN 1 otra vez, como referencia final del rostro que debes respetar:' },
+      { inlineData: { mimeType: req.file.mimetype, data: base64Image } }
     ];
 
     console.log('Generando retrato Human + Agent con Gemini 2.5...');
