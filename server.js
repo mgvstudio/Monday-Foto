@@ -81,6 +81,37 @@ async function cleanOldFiles() {
   }
 }
 
+// Describe objetivamente los rasgos reales de la persona (evita inventar barba, lentes, etc.)
+async function describePerson(base64Image, mimeType) {
+  try {
+    const m = genAI.getGenerativeModel({
+      model: 'gemini-2.5-flash',
+      generationConfig: { temperature: 0.1 }
+    });
+    const r = await m.generateContent([
+      { text: `Analiza la foto y describe de forma objetiva y literal SOLO lo que se ve de la persona principal, para que un ilustrador la dibuje igual. Responde en español, en lista con estos puntos exactos (una línea cada uno, sin inventar nada):
+- Género aparente y edad aproximada:
+- Tono de piel (claro, medio, trigueño, moreno, oscuro) y subtono:
+- Forma de la cara y mandíbula:
+- Cabello: color, largo, estilo, volumen, línea del cabello/entradas/calvicie:
+- Cejas (grosor y color) y ojos (color, forma):
+- Nariz y boca/labios:
+- BARBA/BIGOTE/VELLO FACIAL: escribe "NO TIENE barba ni bigote (rostro rasurado/liso)" si no se ve vello facial; si lo tiene, describe tipo, largo y densidad. Una sombra o barba de uno o dos días cuenta como "barba muy corta".
+- Lentes: "SÍ lleva lentes (describe)" o "NO lleva lentes":
+- Complexión (delgada, media, robusta):
+- Ropa visible (prenda, color, cuello, mangas, estampados) y accesorios (gorra, collar, aretes, reloj):
+- Rasgos especiales (pecas, lunares, cicatrices, arrugas, hoyuelos):` },
+      { inlineData: { mimeType, data: base64Image } }
+    ]);
+    const t = (await r.response).text().trim();
+    console.log('Ficha de rasgos: ' + t);
+    return t;
+  } catch (e) {
+    console.error('No se pudo describir a la persona:', e.message);
+    return '';
+  }
+}
+
 // Normaliza la imagen generada a 3:4
 async function processImage(base64Image) {
   const buf = await sharp(Buffer.from(base64Image, 'base64'))
@@ -151,6 +182,18 @@ app.post('/api/generate', upload.single('image'), async (req, res) => {
     const agentPath = path.join(__dirname, 'public', 'agents', `agent-${agentId}.jpg`);
     const scene = SCENES[Math.floor(Math.random() * SCENES.length)];
     const backdrop = BACKDROPS[Math.floor(Math.random() * BACKDROPS.length)];
+    if (!req.file) {
+      return res.status(400).json({ error: 'La imagen es requerida' });
+    }
+
+    // Leer la imagen del usuario
+    const imagePath = req.file.path;
+    const imageData = fs.readFileSync(imagePath);
+    const base64Image = imageData.toString('base64');
+
+    // Paso previo: ficha objetiva de rasgos reales
+    const ficha = await describePerson(base64Image, req.file.mimetype);
+
     const prompt = `Genera UNA sola ilustración 3D animada nueva, vertical 3:4, al estilo de la campaña "Usuarios y agentes" de monday.com y de las películas de animación 3D (tipo Pixar): ${scene}. Son compañeros de equipo (human + agent).
 
 ESTILO — CARICATURA 3D ANIMADA, NO REALISTA:
@@ -160,9 +203,16 @@ ESTILO — CARICATURA 3D ANIMADA, NO REALISTA:
 
 REGLA N.º 1 — QUE SE PAREZCA A LA PERSONA (prioridad sobre todo lo demás):
 - El personaje de la persona es la versión caricatura 3D de la persona de la IMAGEN 1 y debe ser RECONOCIBLE al instante como ella.
-- Conserva sus rasgos distintivos: forma de la cara y de la mandíbula, tono de piel, color y forma de los ojos, cejas, nariz, boca, peinado y color de cabello, barba o bigote (forma, densidad y largo), lentes si los tiene, edad aparente y complexión corporal.
+- Conserva sus rasgos distintivos: forma de la cara y de la mandíbula, tono de piel, color y forma de los ojos, cejas, nariz, boca, peinado y color de cabello, edad aparente y complexión corporal.
+${ficha ? `
+FICHA DE RASGOS REALES (analizada de la IMAGEN 1; es la VERDAD y manda sobre cualquier otra cosa):
+${ficha}
+` : ''}
+- VELLO FACIAL (muy importante): dibuja barba o bigote ÚNICAMENTE si la persona de la IMAGEN 1 los tiene realmente. Si NO tiene barba ni bigote, su rostro debe quedar COMPLETAMENTE LISO: sin barba, sin bigote, sin chivo, sin patillas largas y sin sombra de barba. NUNCA inventes ni agregues vello facial.
+- LENTES, GORRAS Y ACCESORIOS: solo si los lleva en la IMAGEN 1. No agregues lentes, gorras, audífonos ni goggles que no tenga.
+- El agente NO influye en los rasgos de la persona: no copies al personaje de la persona la barba, el cabello, los lentes, los audífonos, el gorro ni el tono de piel del agente.
 - COLOR DE PIEL: usa EXACTAMENTE el mismo tono de piel y subtono de la IMAGEN 1 (si es piel morena, trigueña, clara, oscura, etc., debe verse igual). NO aclares ni oscurezcas la piel, NO uses el color de piel del agente ni un tono genérico.
-- NO cambies el peinado, el color de cabello, la barba ni la complexión (delgado, robusto, estatura). NO la conviertas en otra persona genérica.
+- NO cambies el peinado, el color de cabello, el vello facial (ni lo agregues ni lo quites) ni la complexión (delgado, robusto, estatura). NO la conviertas en otra persona genérica.
 - Respeta también la edad aparente, la forma de nariz, labios, ojos y cejas, y detalles como lentes, pecas, lunares o entradas del cabello.
 - Las proporciones del cuerpo de la persona siguen su complexión real y son del mismo tamaño aproximado que las del agente.
 - El rostro se ve de frente o en 3/4 hacia la cámara, bien iluminado y nítido, con una sonrisa natural y amable. Encuadre de 3/4 (de las rodillas o muslos hacia arriba) para que la cara se vea grande y con detalle.
@@ -185,16 +235,7 @@ SET (limpio como estudio):
 
 SIN TEXTO, SIN LETRAS, SIN LOGOS, SIN PALABRAS en ninguna parte de la imagen.
 
-Antes de terminar, verifica: ¿el personaje de la persona se parece claramente a la persona de la IMAGEN 1 y tiene el mismo estilo de caricatura 3D que el agente? Si no, corrígelo.`;
-
-    if (!req.file) {
-      return res.status(400).json({ error: 'La imagen es requerida' });
-    }
-
-    // Leer la imagen del usuario
-    const imagePath = req.file.path;
-    const imageData = fs.readFileSync(imagePath);
-    const base64Image = imageData.toString('base64');
+Antes de terminar, verifica punto por punto contra la IMAGEN 1: tono de piel, cabello, lentes y sobre todo la barba (¿la persona real tiene barba? entonces sí; ¿no tiene? entonces rostro liso). ¿Se parece claramente y tiene el mismo estilo de caricatura 3D que el agente? Si algo no coincide, corrígelo.`;
 
     // Configurar el modelo
     const model = genAI.getGenerativeModel({
@@ -208,7 +249,7 @@ Antes de terminar, verifica: ¿el personaje de la persona se parece claramente a
 
     // Preparar el contenido para la API: cada imagen va precedida de su etiqueta
     const parts = [
-      { text: 'IMAGEN 1 — FOTO DE LA PERSONA REAL. Su personaje de caricatura 3D debe parecerse claramente a ella (rostro, piel, cabello, barba, ropa):' },
+      { text: 'IMAGEN 1 — FOTO DE LA PERSONA REAL. Su personaje de caricatura 3D debe parecerse claramente a ella (rostro, piel, cabello, vello facial solo si lo tiene, ropa):' },
       { inlineData: { mimeType: req.file.mimetype, data: base64Image } },
       { text: 'IMAGEN 2 — EL AGENTE (personaje 3D de monday.com). Mantén su diseño y usa ESTE MISMO ESTILO de animación 3D para la persona:' },
       { inlineData: { mimeType: 'image/jpeg', data: fs.readFileSync(agentPath).toString('base64') } },
