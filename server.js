@@ -108,18 +108,18 @@ function getBaseUrl(req) {
 
 // Escenas de colaboración humano + agente
 const SCENES = [
-  'la persona y el agente de pie, abrazados de lado como grandes amigos, cada uno con un brazo sobre el hombro del otro, ambos sonriendo a la cámara',
-  'la persona y el agente en un abrazo cálido y alegre, mejillas cerca, el agente abrazándola por los hombros; ella sonríe de frente a la cámara',
-  'la persona tomándose una selfie con el agente: ella sostiene el celular con el brazo extendido hacia la cámara, el agente se asoma junto a su cara haciendo la señal de paz; ambos sonríen',
-  'la persona y el agente chocando los puños frente a la cámara, de pie lado a lado, ella mirando a la cámara con una sonrisa segura',
-  'la persona y el agente espalda con espalda, brazos cruzados, en pose de equipo de película, ella mirando a la cámara con una sonrisa confiada',
-  'la persona y el agente brindando con dos tazas de café, de pie lado a lado; ella mira a la cámara sonriendo y el agente la mira a ella',
-  'la persona sentada en un taburete alto con una laptop sobre las piernas, sonriendo a la cámara; el agente de pie detrás de ella, abrazándola por los hombros y asomándose por encima',
-  'la persona de pie levantando el brazo del agente en señal de victoria como campeones, ambos celebrando y ella sonriendo a la cámara',
-  'la persona y el agente haciendo juntos con las manos la forma de un corazón entre los dos, de pie lado a lado, sonriendo a la cámara',
-  'la persona sentada en una silla sencilla con la laptop en las rodillas mirando segura a la cámara; el agente sentado en el brazo de la silla, apoyando un codo en su hombro con complicidad',
-  'la persona y el agente caminando juntos hacia la cámara con paso seguro, el agente con un brazo sobre su hombro, ella sonriendo de frente',
-  'la persona chocando los cinco en alto con el agente, ambos de pie celebrando un logro, ella con la cara hacia la cámara y una gran sonrisa'
+  'la persona y el agente de pie uno al lado del otro, con un pequeño espacio entre ellos, ambos sonriendo a la cámara con confianza',
+  'la persona y el agente de pie lado a lado con los brazos cruzados, en pose de equipo, mirando a la cámara',
+  'la persona de pie con las manos en los bolsillos y el agente a su lado haciendo la señal de paz con la mano, ambos sonriendo a la cámara',
+  'la persona y el agente de pie lado a lado chocando los puños entre ellos, la persona mirando a la cámara con una sonrisa',
+  'la persona de pie sonriendo a la cámara; el agente a su lado levantando el pulgar en señal de aprobación',
+  'la persona y el agente de pie lado a lado chocando los cinco en alto, celebrando un logro, la persona con la cara hacia la cámara',
+  'la persona sentada en un taburete alto sonriendo a la cámara; el agente de pie a su lado, relajado, con una mano en la cintura',
+  'la persona de pie con una laptop abierta en las manos mirando a la cámara; el agente a su lado señalando la pantalla con entusiasmo',
+  'la persona y el agente sentados lado a lado sobre una caja de madera clara, relajados, ambos mirando y sonriendo a la cámara',
+  'la persona de pie saludando a la cámara con la mano levantada; el agente a su lado haciendo el mismo saludo',
+  'la persona y el agente de pie lado a lado, cada uno sosteniendo una taza de café, ambos sonriendo a la cámara',
+  'la persona de pie con postura segura y una sonrisa; el agente a su lado presentándola a la cámara con un gesto abierto de la mano, como diciendo "este es mi equipo"'
 ];
 
 // Fondos de estudio de la marca (generados en Google Flow), se pasan como referencia del set
@@ -158,13 +158,14 @@ PERSONA — FOTOGRAFÍA REAL, no ilustración ni render:
 - Fotorrealismo de cámara profesional: textura natural de la piel con poros y pequeñas imperfecciones, cabello con mechones individuales, brillo natural en los ojos, ropa con pliegues y textura de tela reales.
 - NO piel plástica ni suavizada, NO filtro de belleza, NO estilo caricatura, 3D o pintura en la persona. Proporciones anatómicas correctas en manos y dedos.
 - Pose natural y relajada con el cuerpo ligeramente en ángulo, pero la cara hacia la cámara.
-- Vestuario: conserva la ropa de la IMAGEN 1 si se ve; si no se ve, usa ropa casual sencilla (camiseta o camisa y una chamarra).
+- POSICIÓN: la persona y el agente están UNO AL LADO DEL OTRO, separados, cada uno en su espacio. NO se abrazan, NO se rodean con los brazos, NO se apoyan uno encima del otro. Solo se tocan si la escena lo pide (chocar puños o manos).
+- ROPA EXACTA: la persona lleva EXACTAMENTE la misma ropa que en la IMAGEN 1: misma prenda, mismo color, mismo corte, cuello, mangas, estampados, logotipos de la prenda y accesorios (reloj, collares, aretes, gorra). NO cambies, NO agregues chamarras, sacos ni capas, NO "mejores" el outfit. Para las partes que no se ven en la foto (pantalón, zapatos), usa algo sencillo y neutro que combine (jeans oscuros y tenis).
 
-AGENTE: es un personaje 3D estilizado de la marca (formas suaves y exageradas, materiales mate tipo arcilla, colores saturados). Mantén su diseño, rostro, peinado, accesorios (audífonos, lentes), ropa, colores y estilo exactamente como en la referencia; NO lo conviertas en humano ni cambies su estilo. Es de cuerpo completo y aproximadamente de la misma estatura que una persona adulta. Actúa como colaborador activo (mira, señala, se inclina, toca el hombro), no como un muñeco o adorno.
+AGENTE: es un personaje 3D estilizado de la marca (formas suaves y exageradas, materiales mate tipo arcilla, colores saturados). Mantén su diseño, rostro, peinado, accesorios (audífonos, lentes), ropa, colores y estilo exactamente como en la referencia; NO lo conviertas en humano ni cambies su estilo. Es de cuerpo completo y aproximadamente de la misma estatura que una persona adulta. Actúa como colaborador activo y expresivo (mira, señala, gesticula, celebra), siempre de pie o sentado A UN LADO de la persona, sin abrazarla ni tocarla salvo que la escena lo pida; no es un muñeco ni un adorno.
 
 CONTRASTE CLAVE de la marca: la persona es 100% fotografía real y el agente es 100% personaje 3D estilizado; conviven en la misma foto, con la misma luz y sombras de contacto en el piso, como si el agente estuviera físicamente ahí.
 
-OBJETOS: solo si la escena menciona una laptop, celular o tazas, que sean genéricos y sin logotipo. Si la escena no los menciona, no agregues objetos en las manos. Los brazos y manos del abrazo o del gesto deben verse naturales y con contacto real entre la persona y el agente.
+OBJETOS: solo si la escena menciona una laptop, celular o tazas, que sean genéricos y sin logotipo. Si la escena no los menciona, no agregues objetos en las manos. Manos y gestos naturales.
 
 ESPÍRITU DE MARCA (valores de monday.com): la persona es la PROTAGONISTA y el logro es suyo; el agente está a su servicio, ayudándola a tener éxito, nunca le roba el protagonismo (la persona ligeramente más al frente o más centrada). Transmite confianza, cercanía y complicidad genuina entre ambos, y la energía de dos "constructores" creando algo juntos.
 
