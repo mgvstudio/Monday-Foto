@@ -131,7 +131,6 @@ $('generateBtn').addEventListener('click', async () => {
         if (!res.ok) throw new Error(data.error || 'Error al generar la imagen');
 
         $('resultImage').src = data.image;
-        $('qrImg').src = data.qrCode;
         window.lastDownloadUrl = data.downloadUrl;
         show('s-result');
         if (window.confetti) {

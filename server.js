@@ -119,7 +119,14 @@ const SCENES = [
   'la persona y el agente sentados lado a lado sobre una caja de madera clara, relajados, ambos mirando y sonriendo a la cámara',
   'la persona de pie saludando a la cámara con la mano levantada; el agente a su lado haciendo el mismo saludo',
   'la persona y el agente de pie lado a lado, cada uno sosteniendo una taza de café, ambos sonriendo a la cámara',
-  'la persona de pie con postura segura y una sonrisa; el agente a su lado presentándola a la cámara con un gesto abierto de la mano, como diciendo "este es mi equipo"'
+  'la persona de pie con postura segura y una sonrisa; el agente a su lado presentándola a la cámara con un gesto abierto de la mano, como diciendo "este es mi equipo"',
+  'el agente de pie saludando a la cámara con la mano en alto y una gran sonrisa; la persona a su lado, también sonriendo y saludando con una mano',
+  'el agente dando un pequeño salto de alegría con los brazos arriba; la persona a su lado, de pie, riéndose suavemente y celebrando con un puño en alto',
+  'el agente haciendo una pose de superhéroe con las manos en la cintura y el pecho al frente; la persona a su lado en la misma pose, sonriendo a la cámara',
+  'el agente caminando con paso alegre mientras saluda a la cámara; la persona caminando junto a él, a su lado, con las manos relajadas y una sonrisa',
+  'el agente flexionando un brazo para presumir fuerza; la persona a su lado señalándolo y riendo con la cara hacia la cámara',
+  'el agente apuntando con ambas manos hacia la persona, presentándola con orgullo; la persona de pie con los brazos relajados, sonriendo a la cámara',
+  'el agente de rodillas sobre una pierna con una mano extendida hacia la persona, como ofreciendo ayuda; la persona de pie a su lado, sonriendo a la cámara'
 ];
 
 // Fondos de estudio de la marca (generados en Google Flow), se pasan como referencia del set
@@ -147,14 +154,17 @@ app.post('/api/generate', upload.single('image'), async (req, res) => {
     const prompt = `Genera UNA sola ilustración 3D animada nueva, vertical 3:4, al estilo de la campaña "Usuarios y agentes" de monday.com y de las películas de animación 3D (tipo Pixar): ${scene}. Son compañeros de equipo (human + agent).
 
 ESTILO — CARICATURA 3D ANIMADA, NO REALISTA:
-- TODO en la imagen debe verse como el mismo universo de animación 3D: tanto la persona como el agente son personajes de caricatura 3D con el MISMO estilo visual que el agente de la IMAGEN 2 (formas suaves y redondeadas, proporciones ligeramente exageradas, cabeza un poco más grande, ojos grandes y expresivos, materiales mate tipo arcilla/vinilo, colores saturados y vibrantes, iluminación suave de estudio).
+- TODO en la imagen debe verse como el mismo universo de animación 3D: tanto la persona como el agente son personajes de caricatura 3D con el MISMO estilo visual que el agente de la IMAGEN 2 (formas suaves y redondeadas, proporciones de ADULTO estilizado (cuerpo completo de 6 a 7 cabezas de alto, cabeza solo apenas más grande de lo real, NO tipo chibi ni bebé), ojos expresivos, materiales mate tipo arcilla/vinilo, colores saturados y vibrantes, iluminación suave de estudio).
 - La persona NO debe verse como fotografía: nada de piel con poros, nada de realismo fotográfico, nada de grano. Piel lisa y suave de personaje animado, cabello con volumen modelado en 3D, ropa con pliegues simples de animación.
 - La persona y el agente deben parecer dibujados por el mismo estudio de animación, con la misma calidad de render, la misma luz y las mismas sombras suaves de contacto en el piso.
 
 REGLA N.º 1 — QUE SE PAREZCA A LA PERSONA (prioridad sobre todo lo demás):
 - El personaje de la persona es la versión caricatura 3D de la persona de la IMAGEN 1 y debe ser RECONOCIBLE al instante como ella.
 - Conserva sus rasgos distintivos: forma de la cara y de la mandíbula, tono de piel, color y forma de los ojos, cejas, nariz, boca, peinado y color de cabello, barba o bigote (forma, densidad y largo), lentes si los tiene, edad aparente y complexión corporal.
-- NO cambies el tono de piel, el peinado, la barba ni la complexión. NO la conviertas en otra persona genérica.
+- COLOR DE PIEL: usa EXACTAMENTE el mismo tono de piel y subtono de la IMAGEN 1 (si es piel morena, trigueña, clara, oscura, etc., debe verse igual). NO aclares ni oscurezcas la piel, NO uses el color de piel del agente ni un tono genérico.
+- NO cambies el peinado, el color de cabello, la barba ni la complexión (delgado, robusto, estatura). NO la conviertas en otra persona genérica.
+- Respeta también la edad aparente, la forma de nariz, labios, ojos y cejas, y detalles como lentes, pecas, lunares o entradas del cabello.
+- Las proporciones del cuerpo de la persona siguen su complexión real y son del mismo tamaño aproximado que las del agente.
 - El rostro se ve de frente o en 3/4 hacia la cámara, bien iluminado y nítido, con una sonrisa natural y amable. Encuadre de 3/4 (de las rodillas o muslos hacia arriba) para que la cara se vea grande y con detalle.
 
 ROPA EXACTA: el personaje de la persona lleva la MISMA ropa que en la IMAGEN 1: misma prenda, mismo color, mismo corte, cuello, mangas, estampados y accesorios (reloj, collares, aretes, gorra), solo estilizada en 3D. NO cambies la ropa, NO agregues chamarras, sacos ni capas. Para lo que no se ve en la foto (pantalón, zapatos) usa algo sencillo y neutro que combine (jeans oscuros y tenis).
