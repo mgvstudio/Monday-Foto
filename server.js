@@ -9,6 +9,7 @@ import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 import QRCode from 'qrcode';
 import os from 'os';
+import { sendZip } from './zip.js';
 import { photoHasBeard, portraitHasBeard, cropFace } from './beard.js';
 import crypto from 'crypto';
 
@@ -445,16 +446,64 @@ app.get('/galeria', adminAuth, (req, res) => {
     .filter(Boolean);
   const cards = items.map(({ id, agent }) => {
     const fecha = new Date(Number(id)).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'medium', timeStyle: 'short' });
-    const fig = (tipo, label) => `<figure><a href="/galeria/foto/${Number(id)}_${tipo}" target="_blank"><img loading="lazy" src="/galeria/foto/${Number(id)}_${tipo}" alt="${label}"></a><a class="dl" href="/galeria/foto/${Number(id)}_${tipo}?descargar=1">Descargar ${label.toLowerCase()}</a></figure>`;
+    const fig = (tipo, label) => `<figure data-tipo="${tipo.split('.')[0]}"><label class="sel"><input type="checkbox" name="f" value="${Number(id)}_${tipo}"> Elegir</label><a href="/galeria/foto/${Number(id)}_${tipo}" target="_blank"><img loading="lazy" src="/galeria/foto/${Number(id)}_${tipo}" alt="${label}"></a><a class="dl" href="/galeria/foto/${Number(id)}_${tipo}?descargar=1">Descargar ${label.toLowerCase()}</a></figure>`;
     return `<article><div class="fotos">${fig('original.jpg', 'Foto')}${fig('retrato.png', 'Retrato')}</div><p>${fecha} · Agente ${Number(agent)}</p></article>`;
   }).join('');
   res.set('Cache-Control', 'no-store').send(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Galería · Human + Agent</title><link rel="icon" type="image/png" href="/img/monday-icon.png">
 <style>body{margin:0;padding:16px;background:#f5f6f8;color:#181b34;font-family:system-ui,sans-serif}h1{margin:0 0 16px;font-size:1.4rem}
 main{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}article{background:#fff;border-radius:14px;padding:10px;box-shadow:0 4px 14px rgba(0,0,0,.07)}
-.fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0}a.dl{display:block;margin-top:6px;padding:8px 4px;border-radius:50px;background:#6161ff;color:#fff;text-decoration:none;font-size:.8rem;font-weight:600;text-align:center}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}header h1{margin:0}header button{padding:8px 18px;border:2px solid #6161ff;border-radius:50px;background:#fff;color:#6161ff;font-weight:600;cursor:pointer}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0}a.dl{display:block;margin-top:6px;padding:8px 4px;border-radius:50px;background:#6161ff;color:#fff;text-decoration:none;font-size:.8rem;font-weight:600;text-align:center}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}header h1{margin:0}[hidden]{display:none!important}nav{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;margin-bottom:16px}.grupo{display:flex;flex-wrap:wrap;gap:8px}nav button{padding:9px 14px;border:2px solid #6161ff;border-radius:50px;background:#fff;color:#6161ff;font-weight:600;cursor:pointer}nav button.activo,nav button.lleno{background:#6161ff;color:#fff}nav button:disabled{opacity:.45;cursor:default}.sel{display:flex;gap:6px;align-items:center;font-size:.8rem;padding:4px 0;cursor:pointer}header button{padding:8px 18px;border:2px solid #6161ff;border-radius:50px;background:#fff;color:#6161ff;font-weight:600;cursor:pointer}
 img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#eef0f3;border-radius:8px;display:block}p{margin:8px 0 0;font-size:.9rem;font-weight:600}</style></head>
-<body><header><h1>Galería (${items.length})</h1><form method="post" action="/galeria/salir"><button>Salir</button></form></header><main>${cards || '<p>Todavía no hay fotos.</p>'}</main></body></html>`);
+<body><header><h1>Galería (${items.length})</h1><form method="post" action="/galeria/salir"><button>Salir</button></form></header><form method="post" action="/galeria/descargar" id="descargas">
+<nav><span class="grupo"><button type="button" class="filtro activo" data-filtro="todo">Todo</button><button type="button" class="filtro" data-filtro="original">Fotos de personas</button><button type="button" class="filtro" data-filtro="retrato">Retratos generados</button></span>
+<span class="grupo"><button type="button" id="marcar">Seleccionar todas</button><button name="modo" value="seleccion" id="bajarSel" disabled>Descargar seleccionadas (0)</button><button name="modo" value="todo" class="lleno">Descargar todo</button></span></nav>
+<input type="hidden" name="filtro" id="filtro" value="todo">
+<main>${cards || '<p>Todavía no hay fotos.</p>'}</main></form>
+<script>
+const $$ = (q) => [...document.querySelectorAll(q)];
+const visibles = () => $$('figure input').filter(i => !i.closest('figure').hidden);
+function contar() {
+  const n = $$('figure input:checked').length, b = document.getElementById('bajarSel');
+  b.textContent = 'Descargar seleccionadas (' + n + ')'; b.disabled = !n;
+  document.getElementById('marcar').textContent = visibles().length && visibles().every(i => i.checked) ? 'Quitar selección' : 'Seleccionar todas';
+}
+$$('.filtro').forEach(b => b.onclick = () => {
+  const f = b.dataset.filtro;
+  document.getElementById('filtro').value = f;
+  $$('.filtro').forEach(x => x.classList.toggle('activo', x === b));
+  $$('figure').forEach(g => { g.hidden = f !== 'todo' && g.dataset.tipo !== f; if (g.hidden) g.querySelector('input').checked = false; });
+  $$('.fotos').forEach(d => d.style.gridTemplateColumns = f === 'todo' ? '' : '1fr');
+  contar();
+});
+document.getElementById('marcar').onclick = () => { const v = visibles(), on = !v.every(i => i.checked); v.forEach(i => i.checked = on); contar(); };
+document.getElementById('descargas').addEventListener('change', contar);
+contar();
+</script></body></html>`);
+});
+
+// Descarga en ZIP: las seleccionadas o todas (respetando el filtro)
+app.post('/galeria/descargar', adminAuth, express.urlencoded({ extended: false, limit: '2mb', parameterLimit: 20000 }), async (req, res) => {
+  const valid = /^\d+_(original\.jpg|retrato\.png)$/;
+  let names;
+  if (req.body.modo === 'todo') {
+    const tipo = ['original', 'retrato'].includes(req.body.filtro) ? req.body.filtro : '';
+    names = (fs.existsSync(GALLERY_DIR) ? fs.readdirSync(GALLERY_DIR) : []).filter(n => !tipo || n.includes(`_${tipo}.`));
+  } else {
+    names = [].concat(req.body.f || []);
+  }
+  const files = [...new Set(names)]
+    .filter(n => valid.test(n) && fs.existsSync(path.join(GALLERY_DIR, n)))
+    .sort()
+    .map(n => ({ name: n, path: path.join(GALLERY_DIR, n) }));
+  if (!files.length) return res.redirect(303, '/galeria');
+  res.set({ 'Content-Type': 'application/zip', 'Content-Disposition': `attachment; filename="fotos_${Date.now()}.zip"`, 'Cache-Control': 'no-store' });
+  try {
+    await sendZip(res, files);
+  } catch (e) {
+    console.error('Error al crear el ZIP:', e.message);
+    res.destroy();
+  }
 });
 
 app.get('/galeria/foto/:name', adminAuth, (req, res) => {
