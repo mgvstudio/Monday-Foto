@@ -9,6 +9,7 @@ import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 import QRCode from 'qrcode';
 import os from 'os';
+import crypto from 'crypto';
 
 dotenv.config();
 
@@ -294,6 +295,9 @@ Antes de terminar, verifica punto por punto contra la IMAGEN 1: tono de piel, ca
       
       fs.writeFileSync(downloadPath, Buffer.from(processedImageBase64, 'base64'));
       
+      // Guardar en la galería privada (foto original + retrato)
+      await saveToGallery(imageData, processedImageBase64, agentId);
+
       // Limpiar archivos antiguos
       await cleanOldFiles();
       
@@ -335,6 +339,66 @@ Antes de terminar, verifica punto por punto contra la IMAGEN 1: tono de piel, ca
       details: error.message
     });
   }
+});
+
+// ---------- Galería privada (quién se tomó foto) ----------
+// GALLERY_DIR permite apuntar a un disco persistente (en Render, el disco normal se borra en cada deploy)
+const GALLERY_DIR = process.env.GALLERY_DIR || path.join(__dirname, 'galeria');
+
+async function saveToGallery(originalBuffer, portraitBase64, agentId) {
+  try {
+    fs.mkdirSync(GALLERY_DIR, { recursive: true });
+    const id = Date.now();
+    await sharp(originalBuffer).rotate().jpeg({ quality: 88 })
+      .toFile(path.join(GALLERY_DIR, `${id}_original.jpg`));
+    fs.writeFileSync(path.join(GALLERY_DIR, `${id}_retrato.png`), Buffer.from(portraitBase64, 'base64'));
+    fs.writeFileSync(path.join(GALLERY_DIR, `${id}.json`), JSON.stringify({ id, agent: agentId }));
+  } catch (e) {
+    console.error('No se pudo guardar en la galería:', e.message);
+  }
+}
+
+// Solo entra quien tenga la contraseña (variable ADMIN_PASSWORD)
+function adminAuth(req, res, next) {
+  const pass = process.env.ADMIN_PASSWORD;
+  if (!pass) return res.status(503).send('Galeria desactivada: configura la variable ADMIN_PASSWORD.');
+  const [type, value] = (req.headers.authorization || '').split(' ');
+  if (type === 'Basic' && value) {
+    const decoded = Buffer.from(value, 'base64').toString();
+    const given = Buffer.from(decoded.slice(decoded.indexOf(':') + 1));
+    const expected = Buffer.from(pass);
+    if (given.length === expected.length && crypto.timingSafeEqual(given, expected)) return next();
+  }
+  res.set('WWW-Authenticate', 'Basic realm="Galeria"').status(401).send('Se requiere contrasena');
+}
+
+app.get('/galeria', adminAuth, (req, res) => {
+  const items = (fs.existsSync(GALLERY_DIR) ? fs.readdirSync(GALLERY_DIR) : [])
+    .filter(f => /^\d+\.json$/.test(f))
+    .sort().reverse()
+    .map(f => {
+      try { return JSON.parse(fs.readFileSync(path.join(GALLERY_DIR, f), 'utf8')); } catch { return null; }
+    })
+    .filter(Boolean);
+  const cards = items.map(({ id, agent }) => {
+    const fecha = new Date(Number(id)).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'medium', timeStyle: 'short' });
+    const fig = (tipo, label) => `<a href="/galeria/foto/${Number(id)}_${tipo}" target="_blank"><img loading="lazy" src="/galeria/foto/${Number(id)}_${tipo}" alt="${label}"><span>${label}</span></a>`;
+    return `<article><div class="fotos">${fig('original.jpg', 'Foto')}${fig('retrato.png', 'Retrato')}</div><p>${fecha} · Agente ${Number(agent)}</p></article>`;
+  }).join('');
+  res.set('Cache-Control', 'no-store').send(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Galería · Human + Agent</title>
+<style>body{margin:0;padding:16px;background:#f5f6f8;color:#181b34;font-family:system-ui,sans-serif}h1{margin:0 0 16px;font-size:1.4rem}
+main{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}article{background:#fff;border-radius:14px;padding:10px;box-shadow:0 4px 14px rgba(0,0,0,.07)}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px}a{text-decoration:none;color:#676879;font-size:.8rem;text-align:center}
+img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#eef0f3;border-radius:8px;display:block}p{margin:8px 0 0;font-size:.9rem;font-weight:600}</style></head>
+<body><h1>Galería (${items.length})</h1><main>${cards || '<p>Todavía no hay fotos.</p>'}</main></body></html>`);
+});
+
+app.get('/galeria/foto/:name', adminAuth, (req, res) => {
+  const name = path.basename(req.params.name);
+  const file = path.resolve(GALLERY_DIR, name);
+  if (!/^\d+_(original\.jpg|retrato\.png)$/.test(name) || !fs.existsSync(file)) return res.status(404).send('No encontrada');
+  res.set('Cache-Control', 'private, no-store').sendFile(file);
 });
 
 // Página móvil de descarga (destino del QR)
