@@ -378,7 +378,7 @@ function sessionCookie(req, value, maxAge) {
 }
 function loginPage(error = '') {
   return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Acceso · Galería</title><link rel="icon" type="image/png" href="/img/monday-icon.png">
+<meta name="robots" content="noindex"><title>Acceso · Galería</title><meta property="og:type" content="website"><meta property="og:title" content="Galería · Human + Agent"><meta property="og:description" content="Meet Your New Teammate"><meta property="og:image" content="https://monday-foto.onrender.com/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><link rel="icon" type="image/png" href="/img/monday-icon.png">
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#f5f6f8;color:#181b34;font-family:system-ui,sans-serif}
 form{background:#fff;padding:28px;border-radius:18px;box-shadow:0 10px 30px rgba(24,27,52,.1);width:100%;max-width:340px;text-align:center}
 img{height:40px}h1{font-size:1.2rem}label{display:block;text-align:left;font-size:.85rem;font-weight:600;margin-top:12px}
@@ -458,7 +458,7 @@ app.get('/d/:filename', (req, res) => {
     return res.status(404).send('Imagen no encontrada');
   }
   res.send(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Tu retrato Human + Agent</title>
+<title>Tu retrato Human + Agent</title><meta property="og:type" content="website"><meta property="og:title" content="Tu retrato Human + Agent"><meta property="og:description" content="Meet Your New Teammate"><meta property="og:image" content="https://monday-foto.onrender.com/img/og.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <style>
 @font-face{font-family:Poppins;font-weight:500;src:url(/fonts-poppins/Poppins-Medium.ttf)}
 @font-face{font-family:Poppins;font-weight:600;src:url(/fonts-poppins/Poppins-SemiBold.ttf)}
