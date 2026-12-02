@@ -358,19 +358,67 @@ async function saveToGallery(originalBuffer, portraitBase64, agentId) {
   }
 }
 
-// Solo entra quien tenga la contraseña (variable ADMIN_PASSWORD)
+// Acceso con formulario de login (ADMIN_PASSWORD obligatoria; ADMIN_USER opcional, por defecto "admin")
+const SESSION_SECRET = crypto.randomBytes(32);
+const SESSION_HOURS = 8;
+const loginFails = new Map(); // freno contra intentos repetidos
+
+const sign = (v) => crypto.createHmac('sha256', SESSION_SECRET).update(v).digest('hex');
+const safeEqual = (a, b) => {
+  const x = Buffer.from(String(a)), y = Buffer.from(String(b));
+  return x.length === y.length && crypto.timingSafeEqual(x, y);
+};
+function hasSession(req) {
+  const m = /(?:^|;\s*)gal=(\d+)\.([a-f0-9]+)/.exec(req.headers.cookie || '');
+  return !!m && Number(m[1]) > Date.now() && safeEqual(m[2], sign(m[1]));
+}
+function sessionCookie(req, value, maxAge) {
+  const secure = (req.headers['x-forwarded-proto'] || req.protocol).startsWith('https') ? '; Secure' : '';
+  return `gal=${value}; Path=/galeria; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${secure}`;
+}
+function loginPage(error = '') {
+  return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Acceso · Galería</title>
+<style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#f5f6f8;color:#181b34;font-family:system-ui,sans-serif}
+form{background:#fff;padding:28px;border-radius:18px;box-shadow:0 10px 30px rgba(24,27,52,.1);width:100%;max-width:340px;text-align:center}
+img{height:40px}h1{font-size:1.2rem}label{display:block;text-align:left;font-size:.85rem;font-weight:600;margin-top:12px}
+input{width:100%;padding:12px;margin-top:4px;border:1px solid #d0d4e4;border-radius:10px;font-size:1rem}
+button{width:100%;margin-top:20px;padding:13px;border:0;border-radius:50px;background:#6161ff;color:#fff;font-size:1rem;font-weight:600;cursor:pointer}
+.error{color:#d83a52;font-size:.9rem}</style></head><body>
+<form method="post" action="/galeria/login"><img src="/img/monday-logo-dark.png" alt="monday.com"><h1>Galería de fotos</h1>
+${error ? `<p class="error">${error}</p>` : ''}
+<label>Usuario<input name="usuario" autocomplete="username" required></label>
+<label>Contraseña<input name="password" type="password" autocomplete="current-password" required></label>
+<button>Entrar</button></form></body></html>`;
+}
 function adminAuth(req, res, next) {
+  if (!process.env.ADMIN_PASSWORD) return res.status(503).send('Galeria desactivada: configura la variable ADMIN_PASSWORD.');
+  if (hasSession(req)) return next();
+  res.set('Cache-Control', 'no-store').status(401).send(loginPage());
+}
+
+app.post('/galeria/login', express.urlencoded({ extended: false }), (req, res) => {
   const pass = process.env.ADMIN_PASSWORD;
   if (!pass) return res.status(503).send('Galeria desactivada: configura la variable ADMIN_PASSWORD.');
-  const [type, value] = (req.headers.authorization || '').split(' ');
-  if (type === 'Basic' && value) {
-    const decoded = Buffer.from(value, 'base64').toString();
-    const given = Buffer.from(decoded.slice(decoded.indexOf(':') + 1));
-    const expected = Buffer.from(pass);
-    if (given.length === expected.length && crypto.timingSafeEqual(given, expected)) return next();
+  const ip = req.headers['cf-connecting-ip'] || req.ip;
+  const prev = loginFails.get(ip);
+  const fails = prev && prev.until > Date.now() ? prev : { n: 0, until: Date.now() + 15 * 60 * 1000 };
+  if (fails.n >= 10) return res.status(429).send(loginPage('Demasiados intentos. Espera 15 minutos.'));
+  const userOk = safeEqual((req.body.usuario || '').trim().toLowerCase(), (process.env.ADMIN_USER || 'admin').toLowerCase());
+  const passOk = safeEqual(req.body.password || '', pass);
+  if (!userOk || !passOk) {
+    fails.n++;
+    loginFails.set(ip, fails);
+    return res.status(401).send(loginPage('Usuario o contraseña incorrectos'));
   }
-  res.set('WWW-Authenticate', 'Basic realm="Galeria"').status(401).send('Se requiere contrasena');
-}
+  loginFails.delete(ip);
+  const exp = String(Date.now() + SESSION_HOURS * 3600 * 1000);
+  res.set('Set-Cookie', sessionCookie(req, `${exp}.${sign(exp)}`, SESSION_HOURS * 3600)).redirect(303, '/galeria');
+});
+
+app.post('/galeria/salir', (req, res) => {
+  res.set('Set-Cookie', sessionCookie(req, '', 0)).redirect(303, '/galeria');
+});
 
 app.get('/galeria', adminAuth, (req, res) => {
   const items = (fs.existsSync(GALLERY_DIR) ? fs.readdirSync(GALLERY_DIR) : [])
@@ -382,23 +430,25 @@ app.get('/galeria', adminAuth, (req, res) => {
     .filter(Boolean);
   const cards = items.map(({ id, agent }) => {
     const fecha = new Date(Number(id)).toLocaleString('es-MX', { timeZone: 'America/Mexico_City', dateStyle: 'medium', timeStyle: 'short' });
-    const fig = (tipo, label) => `<a href="/galeria/foto/${Number(id)}_${tipo}" target="_blank"><img loading="lazy" src="/galeria/foto/${Number(id)}_${tipo}" alt="${label}"><span>${label}</span></a>`;
+    const fig = (tipo, label) => `<figure><a href="/galeria/foto/${Number(id)}_${tipo}" target="_blank"><img loading="lazy" src="/galeria/foto/${Number(id)}_${tipo}" alt="${label}"></a><a class="dl" href="/galeria/foto/${Number(id)}_${tipo}?descargar=1">Descargar ${label.toLowerCase()}</a></figure>`;
     return `<article><div class="fotos">${fig('original.jpg', 'Foto')}${fig('retrato.png', 'Retrato')}</div><p>${fecha} · Agente ${Number(agent)}</p></article>`;
   }).join('');
   res.set('Cache-Control', 'no-store').send(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Galería · Human + Agent</title>
 <style>body{margin:0;padding:16px;background:#f5f6f8;color:#181b34;font-family:system-ui,sans-serif}h1{margin:0 0 16px;font-size:1.4rem}
 main{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}article{background:#fff;border-radius:14px;padding:10px;box-shadow:0 4px 14px rgba(0,0,0,.07)}
-.fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px}a{text-decoration:none;color:#676879;font-size:.8rem;text-align:center}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0}a.dl{display:block;margin-top:6px;padding:8px 4px;border-radius:50px;background:#6161ff;color:#fff;text-decoration:none;font-size:.8rem;font-weight:600;text-align:center}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}header h1{margin:0}header button{padding:8px 18px;border:2px solid #6161ff;border-radius:50px;background:#fff;color:#6161ff;font-weight:600;cursor:pointer}
 img{width:100%;aspect-ratio:3/4;object-fit:contain;background:#eef0f3;border-radius:8px;display:block}p{margin:8px 0 0;font-size:.9rem;font-weight:600}</style></head>
-<body><h1>Galería (${items.length})</h1><main>${cards || '<p>Todavía no hay fotos.</p>'}</main></body></html>`);
+<body><header><h1>Galería (${items.length})</h1><form method="post" action="/galeria/salir"><button>Salir</button></form></header><main>${cards || '<p>Todavía no hay fotos.</p>'}</main></body></html>`);
 });
 
 app.get('/galeria/foto/:name', adminAuth, (req, res) => {
   const name = path.basename(req.params.name);
   const file = path.resolve(GALLERY_DIR, name);
   if (!/^\d+_(original\.jpg|retrato\.png)$/.test(name) || !fs.existsSync(file)) return res.status(404).send('No encontrada');
-  res.set('Cache-Control', 'private, no-store').sendFile(file);
+  res.set('Cache-Control', 'private, no-store');
+  if (req.query.descargar) return res.download(file);
+  res.sendFile(file);
 });
 
 // Página móvil de descarga (destino del QR)
