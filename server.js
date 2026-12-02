@@ -9,6 +9,7 @@ import { fileURLToPath } from 'url';
 import sharp from 'sharp';
 import QRCode from 'qrcode';
 import os from 'os';
+import { photoHasBeard, portraitHasBeard, cropFace } from './beard.js';
 import crypto from 'crypto';
 
 dotenv.config();
@@ -193,7 +194,12 @@ app.post('/api/generate', upload.single('image'), async (req, res) => {
     const base64Image = imageData.toString('base64');
 
     // Paso previo: ficha objetiva de rasgos reales
-    const ficha = await describePerson(base64Image, req.file.mimetype);
+    const [ficha, tieneBarba, rostro] = await Promise.all([
+      describePerson(base64Image, req.file.mimetype),
+      photoHasBeard(genAI, base64Image, req.file.mimetype),
+      cropFace(genAI, imageData)
+    ]);
+    console.log('¿La persona tiene barba?', tieneBarba);
 
     const prompt = `Genera UNA sola ilustración 3D animada nueva, vertical 3:4, al estilo de la campaña "Usuarios y agentes" de monday.com y de las películas de animación 3D (tipo Pixar): ${scene}. Son compañeros de equipo (human + agent).
 
@@ -222,7 +228,7 @@ ROPA EXACTA: el personaje de la persona lleva la MISMA ropa que en la IMAGEN 1: 
 
 POSICIÓN: la persona y el agente están UNO AL LADO DEL OTRO, cada uno en su espacio. NO se abrazan, NO se rodean con los brazos, NO se apoyan uno encima del otro. Solo se tocan si la escena lo pide (chocar puños o manos).
 
-AGENTE: mantén su diseño, rostro, peinado, accesorios (audífonos, lentes), ropa, colores y estilo exactamente como en la IMAGEN 2; NO cambies su diseño. Es de cuerpo completo y aproximadamente de la misma estatura que la persona. Actúa como colaborador activo y expresivo (mira, señala, gesticula, celebra), nunca como un muñeco ni un adorno.
+AGENTE: mantén su diseño, rostro, peinado, accesorios (audífonos, lentes), ropa, colores y estilo exactamente como en la IMAGEN 2; NO cambies su diseño. Es aproximadamente de la misma estatura que la persona. Actúa como colaborador activo y expresivo (mira, señala, gesticula, celebra), nunca como un muñeco ni un adorno.
 
 OBJETOS: solo si la escena menciona una laptop, celular o tazas, que sean genéricos y sin logotipo. Si la escena no los menciona, no agregues objetos en las manos. Manos con 5 dedos y gestos naturales.
 
@@ -232,7 +238,9 @@ SET (limpio como estudio):
 - Fondo continuo de estudio sin costuras, plano y liso, igual al de la IMAGEN 3 (${backdrop.name}). Sin paredes, sin techo, sin lámparas, sin oficina, sin decoración, sin formas gráficas.
 - Atrezzo mínimo y simple solo si la escena lo pide: un taburete negro, una silla sencilla, una caja de madera o una pila de libros.
 - Iluminación de estudio uniforme, brillante y limpia, con sombras suaves; alegre y fresca. Colores vibrantes.
-- Formato VERTICAL 3:4, personajes centrados y COMPLETOS dentro del cuadro (cabezas, caras y brazos nunca cortados por los bordes), con aire alrededor.
+- Formato VERTICAL 3:4, personajes centrados, con cabezas, caras y brazos nunca cortados por los bordes.
+
+ENCUADRE (obligatorio, manda sobre la escena): plano americano cercano, personajes recortados a la altura de los muslos; NO se ven pies ni zapatos y NO es cuerpo completo. Las caras deben verse GRANDES y con detalle, con las cabezas completas dentro del cuadro.
 
 SIN TEXTO, SIN LETRAS, SIN LOGOS, SIN PALABRAS en ninguna parte de la imagen.
 
@@ -256,24 +264,31 @@ Antes de terminar, verifica punto por punto contra la IMAGEN 1: tono de piel, ca
       { inlineData: { mimeType: 'image/jpeg', data: fs.readFileSync(agentPath).toString('base64') } },
       { text: `IMAGEN 3 — FONDO DE ESTUDIO (${backdrop.name}) a usar como set:` },
       { inlineData: { mimeType: 'image/jpeg', data: fs.readFileSync(backdrop.file).toString('base64') } },
+      ...(rostro ? [
+        { text: 'ACERCAMIENTO DEL ROSTRO de la persona de la IMAGEN 1. La cara del personaje debe ser un retrato fiel de ESTA cara: misma forma de cara, mandíbula, cachetes, ojos (tamaño y forma), cejas, nariz, boca, línea del cabello y peinado. Estiliza en 3D solo el acabado; NO agrandes los ojos, NO adelgaces la cara, NO cambies la nariz ni la boca:' },
+        { inlineData: { mimeType: 'image/jpeg', data: rostro } }
+      ] : []),
       { text: prompt },
+      ...(tieneBarba === false ? [{ text: 'DATO CONFIRMADO: la persona de la IMAGEN 1 NO usa vello facial. Su personaje va perfectamente rasurado: mentón, mejillas y labio superior de piel lisa.' }] : []),
       { text: 'IMAGEN 1 otra vez, como referencia final del parecido y la ropa que debes respetar:' },
       { inlineData: { mimeType: req.file.mimetype, data: base64Image } }
     ];
 
     console.log('Generando retrato Human + Agent con Gemini 2.5...');
     
-    // Generar la imagen
-    const result = await model.generateContent(parts);
-    const response = await result.response;
-
-    // Buscar la imagen generada en la respuesta
+    // Generar la imagen; si la persona no usa barba y el resultado salió con barba, se vuelve a generar
+    const agentBase64 = fs.readFileSync(agentPath).toString('base64');
     let generatedImageBase64 = null;
-    
-    for (const part of response.candidates[0].content.parts) {
-      if (part.inlineData) {
-        generatedImageBase64 = part.inlineData.data;
-        break;
+    for (let intento = 1; intento <= 3; intento++) {
+      const result = await model.generateContent(parts);
+      const response = await result.response;
+      const imagePart = response.candidates?.[0]?.content?.parts?.find(p => p.inlineData);
+      if (!imagePart) break;
+      generatedImageBase64 = imagePart.inlineData.data;
+      if (tieneBarba !== false || await portraitHasBeard(genAI, generatedImageBase64, agentBase64) !== true) break;
+      console.log(`El retrato salió con barba (intento ${intento})`);
+      if (intento === 1) {
+        parts.push({ text: 'CORRECCIÓN: el intento anterior dibujó barba y está MAL. El personaje de la persona va totalmente rasurado, con mentón y labio superior de piel lisa.' });
       }
     }
 
