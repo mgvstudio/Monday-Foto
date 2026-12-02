@@ -378,7 +378,7 @@ function sessionCookie(req, value, maxAge) {
 }
 function loginPage(error = '') {
   return `<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Acceso · Galería</title>
+<meta name="robots" content="noindex"><title>Acceso · Galería</title><link rel="icon" type="image/png" href="/img/monday-icon.png">
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px;background:#f5f6f8;color:#181b34;font-family:system-ui,sans-serif}
 form{background:#fff;padding:28px;border-radius:18px;box-shadow:0 10px 30px rgba(24,27,52,.1);width:100%;max-width:340px;text-align:center}
 img{height:40px}h1{font-size:1.2rem}label{display:block;text-align:left;font-size:.85rem;font-weight:600;margin-top:12px}
@@ -434,7 +434,7 @@ app.get('/galeria', adminAuth, (req, res) => {
     return `<article><div class="fotos">${fig('original.jpg', 'Foto')}${fig('retrato.png', 'Retrato')}</div><p>${fecha} · Agente ${Number(agent)}</p></article>`;
   }).join('');
   res.set('Cache-Control', 'no-store').send(`<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="robots" content="noindex"><title>Galería · Human + Agent</title>
+<meta name="robots" content="noindex"><title>Galería · Human + Agent</title><link rel="icon" type="image/png" href="/img/monday-icon.png">
 <style>body{margin:0;padding:16px;background:#f5f6f8;color:#181b34;font-family:system-ui,sans-serif}h1{margin:0 0 16px;font-size:1.4rem}
 main{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(280px,1fr))}article{background:#fff;border-radius:14px;padding:10px;box-shadow:0 4px 14px rgba(0,0,0,.07)}
 .fotos{display:grid;grid-template-columns:1fr 1fr;gap:8px}figure{margin:0}a.dl{display:block;margin-top:6px;padding:8px 4px;border-radius:50px;background:#6161ff;color:#fff;text-decoration:none;font-size:.8rem;font-weight:600;text-align:center}header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}header h1{margin:0}header button{padding:8px 18px;border:2px solid #6161ff;border-radius:50px;background:#fff;color:#6161ff;font-weight:600;cursor:pointer}
