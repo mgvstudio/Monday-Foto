@@ -163,6 +163,38 @@ const SCENES = [
   'el agente de rodillas sobre una pierna con una mano extendida hacia la persona, como ofreciendo ayuda; la persona de pie a su lado, sonriendo a la cámara'
 ];
 
+// Ángulos y tomas de cámara (el rostro siempre queda visible para conservar el parecido)
+const ANGLES = [
+  'toma frontal a la altura de los ojos, plano americano (de los muslos hacia arriba), composición centrada',
+  'toma en ángulo de 3/4 desde la izquierda, cuerpos ligeramente girados y caras hacia la cámara, plano americano',
+  'toma en ángulo de 3/4 desde la derecha, cuerpos ligeramente girados y caras hacia la cámara, plano americano',
+  'toma en contrapicado suave (cámara un poco por debajo, mirando hacia arriba), pose heroica, plano americano',
+  'toma en picado suave (cámara un poco por arriba), ambos levantando ligeramente la vista hacia la cámara, plano medio',
+  'plano medio cercano (de la cintura hacia arriba) con lente tipo retrato, caras grandes',
+  'toma tipo selfie amplia con ligera perspectiva de gran angular, ambos asomándose hacia la cámara, plano medio',
+  'toma dinámica con la cámara ligeramente inclinada, sensación de movimiento, plano americano',
+  'toma con profundidad: la persona en primer plano y el agente medio paso detrás, a un lado y sin tapar a nadie, plano medio'
+];
+
+// Reparte las opciones como una baraja: no se repite ninguna hasta que salieron todas
+function shuffledPicker(list) {
+  let bag = [], last = null;
+  return () => {
+    if (!bag.length) {
+      bag = [...list];
+      for (let i = bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [bag[i], bag[j]] = [bag[j], bag[i]];
+      }
+      if (bag.length > 1 && bag[bag.length - 1] === last) bag.unshift(bag.pop());
+    }
+    last = bag.pop();
+    return last;
+  };
+}
+const nextScene = shuffledPicker(SCENES);
+const nextAngle = shuffledPicker(ANGLES);
+
 // Fondos de estudio de la marca (generados en Google Flow), se pasan como referencia del set
 const BACKDROPS = [
   { name: 'gris claro', file: path.join(__dirname, 'public', 'img', 'fondos', 'estudio-gris.jpg') },
@@ -183,7 +215,9 @@ app.post('/api/generate', upload.single('image'), async (req, res) => {
       return res.status(400).json({ error: 'Debes elegir un agente' });
     }
     const agentPath = path.join(__dirname, 'public', 'agents', `agent-${agentId}.jpg`);
-    const scene = SCENES[Math.floor(Math.random() * SCENES.length)];
+    const scene = nextScene();
+    const angle = nextAngle();
+    console.log('Pose:', scene, '| Toma:', angle);
     const backdrop = BACKDROPS[Math.floor(Math.random() * BACKDROPS.length)];
     if (!req.file) {
       return res.status(400).json({ error: 'La imagen es requerida' });
@@ -241,7 +275,8 @@ SET (limpio como estudio):
 - Iluminación de estudio uniforme, brillante y limpia, con sombras suaves; alegre y fresca. Colores vibrantes.
 - Formato VERTICAL 3:4, personajes centrados, con cabezas, caras y brazos nunca cortados por los bordes.
 
-ENCUADRE (obligatorio, manda sobre la escena): plano americano cercano, personajes recortados a la altura de los muslos; NO se ven pies ni zapatos y NO es cuerpo completo. Las caras deben verse GRANDES y con detalle, con las cabezas completas dentro del cuadro.
+TOMA DE CÁMARA (obligatoria para esta imagen): ${angle}. Respeta este ángulo; si la pose menciona los pies o estar sentado, adapta la pose a esta toma.
+ENCUADRE: plano cercano, NO cuerpo completo (no se ven pies ni zapatos). Las caras se ven GRANDES, visibles (nunca de perfil ni de espaldas) y con las cabezas completas dentro del cuadro.
 
 SIN TEXTO, SIN LETRAS, SIN LOGOS, SIN PALABRAS en ninguna parte de la imagen.
 
